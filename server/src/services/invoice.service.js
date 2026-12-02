@@ -41,6 +41,7 @@ export async function loadBusiness(workspaceId) {
     email: clean(p.email) || '',
     phone: clean(p.phone) || '',
     website: clean(p.website) || '',
+    tagline: clean(p.tagline) || '',
   };
   return { seller, bankDetails: typeof map.bankDetails === 'string' ? map.bankDetails : '', signatoryName: clean(p.signatoryName) || '', defaultSac: clean(p.defaultSac) || DEFAULT_SAC };
 }

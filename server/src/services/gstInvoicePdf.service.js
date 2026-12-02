@@ -5,6 +5,7 @@ import { computeInvoiceTotals, formatINRNumber, amountInWords, DEFAULT_SAC } fro
 // Noto Sans ships the ₹ glyph, which pdfkit's built-in Helvetica does not.
 const FONT_REGULAR = fileURLToPath(new URL('../../assets/fonts/NotoSans-Regular.ttf', import.meta.url));
 const FONT_BOLD = fileURLToPath(new URL('../../assets/fonts/NotoSans-Bold.ttf', import.meta.url));
+const LOGO_PNG = fileURLToPath(new URL('../../assets/logo.png', import.meta.url));
 
 const C = { ink: '#0b1220', body: '#334155', muted: '#64748b', line: '#cbd5e1', soft: '#f1f5f9', blue: '#1d5fd1', sky: '#4da3ff' };
 const PAGE = { w: 595.28, h: 841.89, m: 36 };
@@ -72,14 +73,21 @@ export async function renderGstInvoicePdf(invoiceInput, { compress = true } = {}
 
   /* ---------- Letterhead ---------- */
   doc.rect(0, 0, PAGE.w, 8).fill(gradient(0, 0, PAGE.w, 0));
-  let y = 28;
-  // "{ K }" mark in the brand blue gradient.
+  let y = 22;
+  // Real logo PNG (60×60 pt, square crop)
+  const logoSize = 62;
   texts.push('{ K }');
-  doc.font('Bold').fontSize(30).fill(gradient(PAGE.m, y, PAGE.m + 80, y + 30)).text('{ K }', PAGE.m, y - 2, { lineBreak: false });
-  const nameX = PAGE.m + 92;
+  try {
+    doc.image(LOGO_PNG, PAGE.m, y - 2, { width: logoSize, height: logoSize });
+  } catch {
+    // fallback to drawn text if file missing
+    doc.font('Bold').fontSize(30).fill(gradient(PAGE.m, y, PAGE.m + 80, y + 30)).text('{ K }', PAGE.m, y - 2, { lineBreak: false });
+  }
+  const nameX = PAGE.m + logoSize + 10;
   const nameW = 250;
   text(seller.name || 'Klyro', nameX, y, { font: 'Bold', size: 17, color: C.ink, width: nameW });
   let ly = y + 24;
+  if (seller.tagline) ly += text(seller.tagline, nameX, ly, { size: 8, color: C.muted, width: nameW }) + 2;
   if (seller.address) ly += text(seller.address, nameX, ly, { size: 8.5, color: C.body, width: nameW }) + 2;
   const ids = [seller.gstin && `GSTIN: ${seller.gstin}`, seller.pan && `PAN: ${seller.pan}`].filter(Boolean).join('    ');
   if (ids) ly += text(ids, nameX, ly, { font: 'Bold', size: 8.5, color: C.ink, width: nameW }) + 2;
@@ -90,7 +98,7 @@ export async function renderGstInvoicePdf(invoiceInput, { compress = true } = {}
   for (const line of [seller.email, seller.phone, seller.website].filter(Boolean)) {
     cy += text(line, contactX, cy, { size: 8.5, color: C.body, width: 170, align: 'right' }) + 1;
   }
-  y = Math.max(ly, cy, y + 54) + 12;
+  y = Math.max(ly, cy, y + logoSize + 6) + 12;
   hline(y, C.blue);
   y += 14;
 

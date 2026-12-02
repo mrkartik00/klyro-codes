@@ -14,6 +14,7 @@ const party = {
   email: { type: String, trim: true },
   phone: { type: String, trim: true },
   website: { type: String, trim: true },
+  tagline: { type: String, trim: true },
 };
 
 const lineItem = new mongoose.Schema(
