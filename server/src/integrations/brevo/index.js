@@ -8,7 +8,7 @@ const API = 'https://api.brevo.com/v3/smtp/email';
  * Send a transactional email via Brevo. No-ops with a warning when no API key
  * is configured (dev/test), so flows don't crash. Never used for cold email.
  */
-export async function sendTransactional({ to, subject, htmlContent, params, templateId }) {
+export async function sendTransactional({ to, subject, htmlContent, params, templateId, attachment }) {
   if (!cfg('BREVO_API_KEY')) {
     logger.warn({ to, subject }, 'BREVO_API_KEY not set; skipping email send');
     return { skipped: true };
@@ -27,6 +27,7 @@ export async function sendTransactional({ to, subject, htmlContent, params, temp
       htmlContent,
       params,
       templateId,
+      ...(attachment ? { attachment } : {}), // [{ name, content: base64 }]
     }),
   });
   if (!res.ok) {

@@ -20,6 +20,8 @@ const LinkedIn = lazy(() => import('../pages/LinkedIn.jsx'));
 const Approvals = lazy(() => import('../pages/Approvals.jsx'));
 const Deals = lazy(() => import('../pages/Deals.jsx'));
 const Quotations = lazy(() => import('../pages/Quotations.jsx'));
+const Invoices = lazy(() => import('../pages/Invoices.jsx'));
+const InvoiceBuilder = lazy(() => import('../pages/InvoiceBuilder.jsx'));
 const Portfolio = lazy(() => import('../pages/Portfolio.jsx'));
 const Settings = lazy(() => import('../pages/Settings.jsx'));
 const AuditLog = lazy(() => import('../pages/AuditLog.jsx'));
@@ -75,6 +77,10 @@ export function AppRoutes() {
         <Route path="/approvals" element={<Page><Approvals /></Page>} />
         <Route path="/deals" element={<Page><Deals /></Page>} />
         <Route path="/quotations" element={<Page><Quotations /></Page>} />
+        <Route path="/invoices" element={<Page><Invoices /></Page>} />
+        <Route path="/invoices/new" element={<Page><InvoiceBuilder /></Page>} />
+        <Route path="/invoices/:id" element={<Page><InvoiceBuilder /></Page>} />
+        <Route path="/invoices/:id/edit" element={<Page><InvoiceBuilder /></Page>} />
         <Route path="/portfolio" element={<Page><Portfolio /></Page>} />
         <Route path="/settings" element={<Page><Settings /></Page>} />
         <Route path="/audit" element={<Page><AuditLog /></Page>} />

@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.js",
     "./enums": "./src/enums.js",
+    "./gst": "./src/gst.js",
     "./schemas": "./src/schemas/index.js",
     "./tokens.css": "./src/tokens.css"
   },

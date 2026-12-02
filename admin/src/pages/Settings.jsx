@@ -3,7 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api, { unwrap } from '../lib/api.js';
 import { useToast } from '../hooks/useToast.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
-import { Card, CardContent, Button, Input, Label, Textarea, Spinner } from '../components/ui/index.jsx';
+import { Card, CardContent, Button, Input, Label, Select, Textarea, Spinner } from '../components/ui/index.jsx';
+import { INDIAN_STATES, validatePan, normalizePan, DEFAULT_SAC } from '@klyro/shared/gst';
+import { gstinStatus } from '../lib/invoice.js';
 
 /** Settings come back as [{ key, value, encrypted }]. */
 export function readSetting(rows, key, fallback = '') {
@@ -11,7 +13,23 @@ export function readSetting(rows, key, fallback = '') {
   return found?.value ?? fallback;
 }
 
-const EMPTY_PROFILE = { name: '', email: '', phone: '', address: '', website: '', taxId: '' };
+const EMPTY_PROFILE = {
+  name: '', email: '', phone: '', address: '', website: '', taxId: '',
+  legalName: '', gstin: '', pan: '', stateCode: '', defaultSac: DEFAULT_SAC, signatoryName: '',
+};
+
+/** GST fields to store: GSTIN also feeds the legacy taxId, and the state follows a valid GSTIN. */
+export function profileToSave(profile) {
+  const g = gstinStatus(profile.gstin);
+  const gstin = profile.gstin.replace(/\s+/g, '').toUpperCase();
+  return {
+    ...profile,
+    gstin,
+    pan: normalizePan(profile.pan),
+    stateCode: g.status === 'valid' ? g.stateCode : profile.stateCode,
+    taxId: gstin || profile.taxId,
+  };
+}
 
 export default function Settings() {
   const qc = useQueryClient();
@@ -50,6 +68,8 @@ export default function Settings() {
     setBank(String(readSetting(data, 'bankDetails', '') || ''));
   }, [data]);
   const set = (k) => (e) => setProfile((p) => ({ ...p, [k]: e.target.value }));
+  const gstin = gstinStatus(profile.gstin);
+  const stateValue = gstin.status === 'valid' ? gstin.stateCode : profile.stateCode;
 
   const intRows = Array.isArray(integrations.data) ? integrations.data : [];
 
@@ -89,12 +109,52 @@ export default function Settings() {
               <Label htmlFor="ba">Address</Label>
               <Textarea id="ba" rows={2} value={profile.address} onChange={set('address')} />
             </div>
+          </div>
+
+          <div className="space-y-4 border-t border-border pt-4">
             <div>
-              <Label htmlFor="bt">Tax / GST / VAT number</Label>
-              <Input id="bt" value={profile.taxId} onChange={set('taxId')} />
+              <h3 className="text-sm font-semibold">GST details</h3>
+              <p className="text-xs text-muted-foreground">Printed on the letterhead of every GST tax invoice.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Label htmlFor="bl">Legal name (as on GST registration)</Label>
+                <Input id="bl" value={profile.legalName} onChange={set('legalName')} placeholder="Leave empty to use the business name" />
+              </div>
+              <div>
+                <Label htmlFor="bg">GSTIN</Label>
+                <Input id="bg" value={profile.gstin} onChange={(e) => setProfile((p) => ({ ...p, gstin: e.target.value.toUpperCase() }))} maxLength={15} placeholder="09ABCDE1234F1Z5" aria-describedby="bg-hint" />
+                <p id="bg-hint" role="status" className={`mt-1 text-xs ${gstin.status === 'invalid' ? 'text-red-400' : gstin.status === 'valid' ? 'text-green-400' : 'text-muted-foreground'}`}>
+                  {gstin.status === 'valid' ? `Valid · ${gstin.stateName} (${gstin.stateCode})` : gstin.status === 'invalid' ? gstin.message : gstin.status === 'typing' ? `${15 - profile.gstin.length} more characters` : '15 characters'}
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="bpan">PAN</Label>
+                <Input id="bpan" value={profile.pan} onChange={(e) => setProfile((p) => ({ ...p, pan: e.target.value.toUpperCase() }))} maxLength={10} placeholder="ABCDE1234F" />
+                {profile.pan && !validatePan(profile.pan) && <p className="mt-1 text-xs text-red-400">PAN looks like ABCDE1234F</p>}
+              </div>
+              <div>
+                <Label htmlFor="bs">State</Label>
+                <Select id="bs" value={stateValue} onChange={set('stateCode')} disabled={gstin.status === 'valid'}>
+                  <option value="">Choose state…</option>
+                  {INDIAN_STATES.map((st) => (
+                    <option key={st.code} value={st.code}>
+                      {st.name} ({st.code})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="bsac">Default SAC code</Label>
+                <Input id="bsac" value={profile.defaultSac} onChange={set('defaultSac')} inputMode="numeric" />
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="bsig">Authorised signatory</Label>
+                <Input id="bsig" value={profile.signatoryName} onChange={set('signatoryName')} placeholder="Name printed above “Authorised Signatory”" />
+              </div>
             </div>
           </div>
-          <Button onClick={() => save.mutate({ key: 'businessProfile', value: profile })} disabled={save.isPending}>
+          <Button onClick={() => save.mutate({ key: 'businessProfile', value: profileToSave(profile) })} disabled={save.isPending || gstin.status === 'invalid' || (Boolean(profile.pan) && !validatePan(profile.pan))}>
             Save profile
           </Button>
         </CardContent>

@@ -16,7 +16,7 @@ function toBuffer(doc) {
   });
 }
 
-async function upload(key, buf) {
+export async function upload(key, buf) {
   const s3 = getSpaces();
   if (!s3) {
     logger.warn('Storage not configured; PDF not uploaded');

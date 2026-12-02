@@ -7,7 +7,9 @@ import { User } from '../models/User.js';
 import { withTransaction } from '../utils/transaction.js';
 import { writeAudit } from './audit.service.js';
 import { assertTransition } from '../utils/stateMachine.js';
-import { renderQuotationPdf, renderInvoicePdf } from './pdf.service.js';
+import { renderQuotationPdf, renderInvoicePdf, upload } from './pdf.service.js';
+import { renderGstInvoicePdf } from './gstInvoicePdf.service.js';
+import { formatINR } from '@klyro/shared/gst';
 import { sendTransactional } from '../integrations/brevo/index.js';
 import { createOrder } from '../integrations/razorpay/index.js';
 import { env } from '../config/env.js';
@@ -72,6 +74,8 @@ export async function sendInvoice({ workspaceId, invoiceId, actorId }) {
   const invoice = await withTransaction(async (session) => {
     const inv = await Invoice.findOne({ workspaceId, _id: invoiceId }).session(session);
     if (!inv) throw ApiError.notFound('Invoice not found');
+    if (inv.kind === 'custom' && inv.status === 'draft') throw ApiError.conflict('Issue the invoice first, then email it');
+    if (inv.kind === 'custom' && inv.status === 'void') throw ApiError.conflict('A void invoice cannot be sent');
     if (inv.status === 'draft') {
       assertTransition('invoice', inv.status, 'sent');
       inv.status = 'sent';
@@ -83,6 +87,8 @@ export async function sendInvoice({ workspaceId, invoiceId, actorId }) {
     );
     return inv;
   });
+
+  if (invoice.kind === 'custom') return sendCustomInvoiceEmail(invoice);
 
   // Razorpay order (outside the txn; external call). Store the order id.
   let order = null;
@@ -106,6 +112,28 @@ export async function sendInvoice({ workspaceId, invoiceId, actorId }) {
     }).catch(() => {});
   }
   return { sent: true, invoiceId: invoice._id, gatewayOrderId: order?.id ?? null, emailed: Boolean(to) };
+}
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** Custom GST invoice: store the PDF and email it to the client's billing address (attached). */
+async function sendCustomInvoiceEmail(invoice) {
+  const { buffer } = await renderGstInvoicePdf(invoice);
+  const key = await upload(`private/invoices/${invoice._id}.pdf`, buffer).catch(() => null);
+  const to = invoice.buyer?.email || null;
+  let emailed = false;
+  if (to) {
+    const seller = invoice.seller?.name || 'Klyro';
+    const due = invoice.dueDate ? ` Payment is due by ${new Date(invoice.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}.` : '';
+    const result = await sendTransactional({
+      to,
+      subject: `Tax invoice ${invoice.number} from ${seller}`,
+      htmlContent: `<p>Hello ${esc(invoice.buyer?.name)},</p><p>Please find attached tax invoice <strong>${esc(invoice.number)}</strong> for <strong>${esc(formatINR(invoice.amountMinor))}</strong>.${esc(due)}</p><p>Regards,<br/>${esc(seller)}</p>`,
+      attachment: [{ name: `${invoice.number.replace(/[^A-Za-z0-9-]+/g, '-')}.pdf`, content: buffer.toString('base64') }],
+    }).catch(() => null);
+    emailed = Boolean(result && !result.skipped);
+  }
+  return { sent: true, invoiceId: invoice._id, gatewayOrderId: null, emailed, stored: Boolean(key) };
 }
 
 /** C22 — manually mark an invoice paid with proof (bank transfer). */
