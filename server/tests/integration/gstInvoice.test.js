@@ -182,7 +182,7 @@ describe('custom GST invoices', () => {
     const pdf = await api('get', `/invoices/${id}/pdf`).buffer(true).parse(binary);
     expect(pdf.status).toBe(200);
     expect(pdf.headers['content-type']).toMatch(/application\/pdf/);
-    expect(pdf.headers['content-disposition']).toMatch(/^inline; filename="DRAFT-[0-9A-F]{8}\.pdf"$/);
+    expect(pdf.headers['content-disposition']).toMatch(/^inline; filename="DRAFT-[0-9A-F]{8}-verified\.pdf"$/);
     expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
 
     const preview = await api('post', '/invoices/preview').send(netsmartz()).buffer(true).parse(binary);

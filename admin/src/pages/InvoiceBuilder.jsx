@@ -429,9 +429,14 @@ function LockedInvoice({ invoice }) {
             <Button as={Link} to="/invoices" variant="secondary">
               <ArrowLeft size={16} aria-hidden="true" /> Invoices
             </Button>
-            <Button onClick={() => downloadBlob(`/admin/billing/invoices/${idOf(invoice)}/pdf?download=1`, `${invoice.number.replace(/[^A-Za-z0-9-]+/g, '-')}.pdf`).catch(() => toast.error('Download failed'))}>
-              <Download size={16} aria-hidden="true" /> Download PDF
-            </Button>
+            <div className="flex overflow-hidden rounded-lg border border-border">
+              <Button variant="ghost" className="rounded-none border-0 border-r border-border px-3" onClick={() => downloadBlob(`/admin/billing/invoices/${idOf(invoice)}/pdf?download=1&mode=stamp`, `${invoice.number.replace(/[^A-Za-z0-9-]+/g, '-')}-stamp.pdf`).catch(() => toast.error('Download failed'))} title="Blank signatory box — print, stamp and sign">
+                <Stamp size={16} aria-hidden="true" /> Stamp
+              </Button>
+              <Button variant="ghost" className="rounded-none border-0 px-3" onClick={() => downloadBlob(`/admin/billing/invoices/${idOf(invoice)}/pdf?download=1&mode=verified`, `${invoice.number.replace(/[^A-Za-z0-9-]+/g, '-')}-verified.pdf`).catch(() => toast.error('Download failed'))} title="Seal embedded — ready to email">
+                <Download size={16} aria-hidden="true" /> Verified
+              </Button>
+            </div>
           </>
         }
       />

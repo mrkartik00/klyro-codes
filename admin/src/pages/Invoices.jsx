@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, BadgeCheck, Download, Mail, Pencil, Plus, Trash2, FileCheck } from 'lucide-react';
+import { Ban, BadgeCheck, Download, Mail, Pencil, Plus, Trash2, FileCheck, Stamp } from 'lucide-react';
 import api, { unwrap } from '../lib/api.js';
 import { useToast } from '../hooks/useToast.jsx';
 import { formatMoney, formatDay, toMinor } from '../lib/format.js';
@@ -61,7 +61,7 @@ export default function Invoices() {
     setAmount(type === 'paid' ? String((invoice.amountMinor - (invoice.paidMinor || 0)) / 100) : '');
     setDialog({ type, invoice });
   };
-  const download = (inv) => downloadBlob(`/admin/billing/invoices/${idOf(inv)}/pdf?download=1`, fileName(inv)).catch(() => toast.error('Download failed'));
+  const download = (inv, mode = 'verified') => downloadBlob(`/admin/billing/invoices/${idOf(inv)}/pdf?download=1&mode=${mode}`, `${fileName(inv).replace('.pdf', '')}-${mode}.pdf`).catch(() => toast.error('Download failed'));
 
   return (
     <div className="space-y-6">
@@ -123,10 +123,14 @@ export default function Invoices() {
                                 <FileCheck size={14} aria-hidden="true" /> Issue
                               </Button>
                             )}
-                            <Button size="sm" variant="secondary" onClick={() => download(inv)} aria-label={`Download PDF for ${inv.number}`}>
-                              <Download size={14} aria-hidden="true" /> PDF
-                            </Button>
-                            {open_ && (
+                            <div className="flex overflow-hidden rounded-lg border border-border">
+                              <Button size="sm" variant="ghost" className="rounded-none border-0 border-r border-border px-2.5" onClick={() => download(inv, 'stamp')} aria-label={`Stamp copy of ${inv.number}`} title="Blank signatory box — print, then physically stamp and sign">
+                                <Stamp size={14} aria-hidden="true" /> Stamp
+                              </Button>
+                              <Button size="sm" variant="ghost" className="rounded-none border-0 px-2.5" onClick={() => download(inv, 'verified')} aria-label={`Verified copy of ${inv.number}`} title="Seal embedded — ready to email directly">
+                                <Download size={14} aria-hidden="true" /> Verified
+                              </Button>
+                            </div>                            {open_ && (
                               <Button size="sm" variant="secondary" onClick={() => run.mutate({ type: 'email', invoice: inv })} disabled={run.isPending} aria-label={`Email ${inv.number} to client`}>
                                 <Mail size={14} aria-hidden="true" /> Email
                               </Button>

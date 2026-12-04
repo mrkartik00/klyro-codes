@@ -82,7 +82,7 @@ describe('Invoices list', () => {
     expect(within(issuedRow).getByLabelText('Void KLY/26-27/0001')).toBeInTheDocument();
     const paidRow = screen.getByText('Paid Co').closest('tr');
     expect(within(paidRow).queryByLabelText(/Void/)).toBeNull();
-    expect(within(paidRow).getByLabelText('Download PDF for KLY/26-27/0002')).toBeInTheDocument();
+    expect(within(paidRow).getByLabelText('Verified copy of KLY/26-27/0002')).toBeInTheDocument();
   });
 
   it('issues a draft after confirmation', async () => {

@@ -106,8 +106,9 @@ billingRouter.get(
   asyncHandler(async (req, res) => {
     const inv = await getInvoice({ workspaceId: req.workspaceId, invoiceId: req.params.id });
     if (inv.kind !== 'custom') throw ApiError.badRequest('PDF is available for custom GST invoices only');
-    const { buffer } = await renderGstInvoicePdf(inv);
-    const name = `${inv.number.replace(/[^A-Za-z0-9-]+/g, '-')}.pdf`;
+    const sealMode = req.query.mode === 'stamp' ? 'stamp' : 'verified';
+    const { buffer } = await renderGstInvoicePdf(inv, { sealMode });
+    const name = `${inv.number.replace(/[^A-Za-z0-9-]+/g, '-')}-${sealMode}.pdf`;
     res
       .type('application/pdf')
       .set('Content-Disposition', `${req.query.download ? 'attachment' : 'inline'}; filename="${name}"`)

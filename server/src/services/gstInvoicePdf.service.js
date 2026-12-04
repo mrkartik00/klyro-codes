@@ -6,6 +6,7 @@ import { computeInvoiceTotals, formatINRNumber, amountInWords, DEFAULT_SAC } fro
 const FONT_REGULAR = fileURLToPath(new URL('../../assets/fonts/NotoSans-Regular.ttf', import.meta.url));
 const FONT_BOLD = fileURLToPath(new URL('../../assets/fonts/NotoSans-Bold.ttf', import.meta.url));
 const LOGO_PNG = fileURLToPath(new URL('../../assets/logo.png', import.meta.url));
+const SEAL_PNG = fileURLToPath(new URL('../../assets/seal.png', import.meta.url));
 
 const C = { ink: '#0b1220', body: '#334155', muted: '#64748b', line: '#cbd5e1', soft: '#f1f5f9', blue: '#1d5fd1', sky: '#4da3ff' };
 const PAGE = { w: 595.28, h: 841.89, m: 36 };
@@ -19,12 +20,13 @@ const dateIN = (d) =>
 
 /**
  * Render a GST tax invoice on the Klyro letterhead.
- * `invoice` needs: number, status, issueDate, seller, buyer, placeOfSupply,
- * items, taxMode, reverseCharge, notes, terms, bankDetails, signatoryName.
- * Totals are recomputed with the shared GST maths so the PDF always matches the form.
- * @returns {Promise<{ buffer: Buffer, texts: string[], pages: number }>} `texts` lists every printed string (used by tests).
+ * @param {object} invoiceInput
+ * @param {{ compress?: boolean, sealMode?: 'stamp' | 'verified' }} [opts]
+ *   sealMode:
+ *     'stamp'    — blank signatory box, no seal; print this and physically stamp + sign it
+ *     'verified' — seal embedded; ready to email directly (default)
  */
-export async function renderGstInvoicePdf(invoiceInput, { compress = true } = {}) {
+export async function renderGstInvoicePdf(invoiceInput, { compress = true, sealMode = 'verified' } = {}) {
   const inv = plain(invoiceInput);
   const seller = plain(inv.seller);
   const buyer = plain(inv.buyer);
@@ -256,6 +258,18 @@ export async function renderGstInvoicePdf(invoiceInput, { compress = true } = {}
   }
   const sx = PAGE.m + W - 200;
   text(`For ${seller.name || 'Klyro'}`, sx, y, { font: 'Bold', size: 9, color: C.ink, width: 200, align: 'right' });
+  if (sealMode === 'verified') {
+    // Seal embedded — safe to email directly
+    const sealSize = 56;
+    const sealX = sx + (200 - sealSize) / 2;
+    try {
+      doc.save().opacity(0.82).image(SEAL_PNG, sealX, y + 6, { width: sealSize, height: sealSize }).restore();
+    } catch { /* seal file missing — skip gracefully */ }
+  } else {
+    // stamp mode — blank box, print and physically stamp + sign
+    doc.save().rect(sx + 30, y + 6, 140, 52).lineWidth(0.5).dash(3, { space: 3 }).strokeColor(C.line).stroke().restore();
+    text('Stamp & sign here', sx, y + 26, { size: 7.5, color: C.line, width: 200, align: 'center' });
+  }
   hline(y + 62, C.muted, sx + 20, sx + 200);
   text(inv.signatoryName || 'Authorised Signatory', sx, y + 67, { size: 8.5, color: C.body, width: 200, align: 'right' });
   if (inv.signatoryName) text('Authorised Signatory', sx, y + 79, { size: 7.5, color: C.muted, width: 200, align: 'right' });
