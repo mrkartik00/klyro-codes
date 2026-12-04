@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Download, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, Plus, Stamp, Trash2 } from 'lucide-react';
 import { GST_RATES, INDIAN_STATES, amountInWords, formatINR, stateByCode } from '@klyro/shared/gst';
 import api, { unwrap } from '../lib/api.js';
 import { useToast } from '../hooks/useToast.jsx';
