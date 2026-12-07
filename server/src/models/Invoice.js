@@ -67,6 +67,8 @@ const invoiceSchema = new mongoose.Schema({
       { _id: false },
     ),
   },
+  serviceFrom: { type: Date },
+  serviceTo: { type: Date },
   reverseCharge: { type: Boolean, default: false },
   notes: { type: String, trim: true },
   terms: { type: String, trim: true },

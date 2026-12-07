@@ -309,6 +309,14 @@ export default function InvoiceBuilder() {
                   <Label htmlFor="dd">Due date (optional)</Label>
                   <Input id="dd" type="date" value={form.dueDate} onChange={(e) => setForm((f) => ({ ...f, dueDate: e.target.value }))} />
                 </div>
+                <div>
+                  <Label htmlFor="sf">Service period from (optional)</Label>
+                  <Input id="sf" type="date" value={form.serviceFrom} onChange={(e) => setForm((f) => ({ ...f, serviceFrom: e.target.value }))} />
+                </div>
+                <div>
+                  <Label htmlFor="st">Service period to (optional)</Label>
+                  <Input id="st" type="date" value={form.serviceTo} onChange={(e) => setForm((f) => ({ ...f, serviceTo: e.target.value }))} />
+                </div>
                 <div className="sm:col-span-2">
                   <Label htmlFor="nt">Notes</Label>
                   <Textarea id="nt" rows={2} value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} placeholder="Shown under the amount in words" />

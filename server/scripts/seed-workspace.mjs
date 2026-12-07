@@ -32,12 +32,14 @@ async function settingOnce(key, value) {
   log(`setting ${key}: created`);
 }
 await settingOnce('businessProfile', {
-  name: 'Klyro',
-  email: 'admin@klyro.codes',
+  name: 'Netsmartz IT Solutions Private Limited',
+  email: 'partners@netsmartz.com',
   phone: '',
-  address: '',
-  website: 'https://klyro.codes',
-  taxId: '',
+  address: 'Plot No 10, Rajiv Gandhi Chandigarh Technology Park, Chandigarh, 160101',
+  website: '',
+  gstin: '04AAICN1058Q1Z4',
+  taxId: '04AAICN1058Q1Z4',
+  stateCode: '04',
 });
 await settingOnce('bankDetails', 'Add your bank / UPI / PayPal details in admin → Settings → Payment details.');
 

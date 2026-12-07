@@ -18,7 +18,7 @@ import { ApiError } from '../utils/ApiError.js';
 async function businessProfile(workspaceId) {
   const rows = await Setting.find({ workspaceId, key: { $in: ['businessProfile', 'bankDetails'] } }).lean();
   const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  return { business: map.businessProfile ?? { name: 'Klyro', email: 'noreply@klyro.codes' }, bankDetails: map.bankDetails };
+  return { business: map.businessProfile ?? { name: 'Netsmartz IT Solutions Private Limited', email: 'partners@netsmartz.com' }, bankDetails: map.bankDetails };
 }
 
 async function recipientEmail(workspaceId, dealId) {

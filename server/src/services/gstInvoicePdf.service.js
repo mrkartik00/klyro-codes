@@ -116,6 +116,7 @@ export async function renderGstInvoicePdf(invoiceInput, { compress = true, sealM
     ['Invoice No.', inv.number || '—'],
     ['Invoice Date', dateIN(inv.issueDate ?? inv.createdAt ?? new Date())],
     ...(inv.dueDate ? [['Due Date', dateIN(inv.dueDate)]] : []),
+    ...(inv.serviceFrom || inv.serviceTo ? [['Service Period', [dateIN(inv.serviceFrom), dateIN(inv.serviceTo)].filter(Boolean).join(' – ')]] : []),
     ['Place of Supply', pos.state ? `${pos.state}${pos.stateCode ? ` (${pos.stateCode})` : ''}` : '—'],
     ['Reverse Charge', inv.reverseCharge ? 'Yes' : 'No'],
   ];

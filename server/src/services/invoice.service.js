@@ -97,6 +97,8 @@ function buildFields(body, business, { lenient = false } = {}) {
     taxMode: body.taxMode,
     issueDate: body.issueDate ?? undefined,
     dueDate: body.dueDate ?? undefined,
+    serviceFrom: body.serviceFrom ?? undefined,
+    serviceTo: body.serviceTo ?? undefined,
     reverseCharge: Boolean(body.reverseCharge),
     notes: clean(body.notes) || '',
     terms: clean(body.terms) || '',

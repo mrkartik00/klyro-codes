@@ -95,7 +95,7 @@ export default function Settings() {
             </div>
             <div>
               <Label htmlFor="be">Billing email</Label>
-              <Input id="be" type="email" value={profile.email} onChange={set('email')} placeholder="billing@klyro.codes" />
+              <Input id="be" type="email" value={profile.email} onChange={set('email')} placeholder="partners@netsmartz.com" />
             </div>
             <div>
               <Label htmlFor="bp">Phone</Label>
