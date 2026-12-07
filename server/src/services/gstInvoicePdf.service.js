@@ -219,7 +219,11 @@ export async function renderGstInvoicePdf(invoiceInput, { compress = true, sealM
   );
   const bankH = bank ? 18 + heightOf(bank, { size: 8.5, width: wordsW }) : 0;
   const termsH = inv.terms ? 22 + heightOf(inv.terms, { size: 8, width: W }) : 0;
-  if (y + blockH + Math.max(bankH, 96) + termsH > BOTTOM) {
+  const forLabel = `For ${seller.name || 'Klyro'}`;
+  const forH = heightOf(forLabel, { font: 'Bold', size: 9, width: 200 });
+  const sealSize = 56;
+  const sigColH = forH + 4 + sealSize + 30;
+  if (y + blockH + Math.max(bankH, sigColH) + termsH > BOTTOM) {
     doc.addPage();
     doc.rect(0, 0, PAGE.w, 8).fill(gradient(0, 0, PAGE.w, 0));
     y = 36;
@@ -257,23 +261,23 @@ export async function renderGstInvoicePdf(invoiceInput, { compress = true, sealM
     bY += text(bank, PAGE.m, bY, { size: 8.5, color: C.ink, width: wordsW });
   }
   const sx = PAGE.m + W - 200;
-  text(`For ${seller.name || 'Klyro'}`, sx, y, { font: 'Bold', size: 9, color: C.ink, width: 200, align: 'right' });
+  text(forLabel, sx, y, { font: 'Bold', size: 9, color: C.ink, width: 200, align: 'right' });
+  const sealTop = y + forH + 4;
+  const sealX = sx + (200 - sealSize) / 2;
   if (sealMode === 'verified') {
     // Seal embedded — safe to email directly
-    const sealSize = 56;
-    const sealX = sx + (200 - sealSize) / 2;
     try {
-      doc.save().opacity(0.82).image(SEAL_PNG, sealX, y + 6, { width: sealSize, height: sealSize }).restore();
+      doc.save().opacity(0.82).image(SEAL_PNG, sealX, sealTop, { width: sealSize, height: sealSize }).restore();
     } catch { /* seal file missing — skip gracefully */ }
   } else {
     // stamp mode — blank box, print and physically stamp + sign
-    doc.save().rect(sx + 30, y + 6, 140, 52).lineWidth(0.5).dash(3, { space: 3 }).strokeColor(C.line).stroke().restore();
-    text('Stamp & sign here', sx, y + 26, { size: 7.5, color: C.line, width: 200, align: 'center' });
+    doc.save().rect(sx + 30, sealTop, 140, sealSize).lineWidth(0.5).dash(3, { space: 3 }).strokeColor(C.line).stroke().restore();
+    text('Stamp & sign here', sx, sealTop + 20, { size: 7.5, color: C.line, width: 200, align: 'center' });
   }
-  hline(y + 62, C.muted, sx + 20, sx + 200);
-  text(inv.signatoryName || 'Authorised Signatory', sx, y + 67, { size: 8.5, color: C.body, width: 200, align: 'right' });
-  if (inv.signatoryName) text('Authorised Signatory', sx, y + 79, { size: 7.5, color: C.muted, width: 200, align: 'right' });
-  y = Math.max(bY, y + 96) + 6;
+  hline(sealTop + sealSize + 4, C.muted, sx + 20, sx + 200);
+  text(inv.signatoryName || 'Authorised Signatory', sx, sealTop + sealSize + 9, { size: 8.5, color: C.body, width: 200, align: 'right' });
+  if (inv.signatoryName) text('Authorised Signatory', sx, sealTop + sealSize + 21, { size: 7.5, color: C.muted, width: 200, align: 'right' });
+  y = Math.max(bY, sealTop + sealSize + 30) + 6;
 
   if (inv.terms) {
     text('TERMS & CONDITIONS', PAGE.m, y, { font: 'Bold', size: 7.5, color: C.blue, width: W });
